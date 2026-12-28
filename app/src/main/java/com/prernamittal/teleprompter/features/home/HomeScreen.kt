@@ -1,5 +1,6 @@
 package com.prernamittal.teleprompter.features.home
 
+import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -174,12 +175,14 @@ fun HomeScreen(
                             color = TextMuted
                         )
                     }
-                    StudioIconButton(
-                        icon = AppIcons.Crown,
-                        description = if (state.isPro) "Pro is active" else "Get Pro",
-                        onClick = onOpenPro,
-                        tint = PremiumGold
-                    )
+                    if (!EVERYTHING_FREE) {
+                        StudioIconButton(
+                            icon = AppIcons.Crown,
+                            description = if (state.isPro) "Pro is active" else "Get Pro",
+                            onClick = onOpenPro,
+                            tint = PremiumGold
+                        )
+                    }
                     StudioIconButton(icon = AppIcons.Settings, description = "Settings", onClick = onOpenSettings)
                 }
             }

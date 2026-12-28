@@ -2,6 +2,8 @@ package com.prernamittal.teleprompter.core.common
 
 import android.content.Context
 import com.prernamittal.teleprompter.BuildConfig
+import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
+import com.prernamittal.teleprompter.billing.FreeProStatus
 import com.prernamittal.teleprompter.billing.PlayProStatus
 import com.prernamittal.teleprompter.billing.ProStatus
 import com.prernamittal.teleprompter.data.AppDatabase
@@ -46,6 +48,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     override val packDownloader: PackDownloader by lazy { PackDownloader(speechPacks, appScope) }
 
     override val proStatus: ProStatus by lazy {
+        if (EVERYTHING_FREE) return@lazy FreeProStatus()
         // The "pretend Pro" switch exists in debug builds only; a release build ignores the stored value
         val debugOverride: StateFlow<Boolean> = if (BuildConfig.DEBUG) {
             settings.debugPro.stateIn(appScope, SharingStarted.Eagerly, false)

@@ -1,5 +1,6 @@
 package com.prernamittal.teleprompter.features.settings
 
+import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -187,51 +188,53 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("Pro")
-            StudioCard(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    LinkRow(
-                        icon = AppIcons.Crown,
-                        title = "Teleprompter Pro",
-                        subtitle = if (isPro) "Active on this phone" else "No time limit, no watermark, 4K and 60 fps",
-                        trailing = AppIcons.ChevronRight,
-                        onClick = onOpenPro,
-                        iconTint = PremiumGold
-                    )
-                    Divider()
-                    LinkRow(
-                        icon = AppIcons.RefreshCw,
-                        title = "Restore purchase",
-                        subtitle = if (restoring) "Checking with Google Play" else "Bought Pro before? Get it back",
-                        trailing = null,
-                        onClick = {
-                            if (!restoring) {
-                                restoring = true
-                                scope.launch {
-                                    message = restoreMessage(container.proStatus.restore())
-                                    restoring = false
+            if (!EVERYTHING_FREE) {
+                SectionLabel("Pro")
+                StudioCard(modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                        LinkRow(
+                            icon = AppIcons.Crown,
+                            title = "Teleprompter Pro",
+                            subtitle = if (isPro) "Active on this phone" else "No time limit, no watermark, 4K and 60 fps",
+                            trailing = AppIcons.ChevronRight,
+                            onClick = onOpenPro,
+                            iconTint = PremiumGold
+                        )
+                        Divider()
+                        LinkRow(
+                            icon = AppIcons.RefreshCw,
+                            title = "Restore purchase",
+                            subtitle = if (restoring) "Checking with Google Play" else "Bought Pro before? Get it back",
+                            trailing = null,
+                            onClick = {
+                                if (!restoring) {
+                                    restoring = true
+                                    scope.launch {
+                                        message = restoreMessage(container.proStatus.restore())
+                                        restoring = false
+                                    }
                                 }
                             }
-                        }
-                    )
-                    if (BuildConfig.DEBUG) {
-                        Divider()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RowText(
-                                title = "Pro for testing",
-                                subtitle = "Debug builds only. Turns Pro on without a purchase.",
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            StudioSwitch(
-                                checked = debugPro,
-                                onCheckedChange = { on -> scope.launch { container.settings.setDebugPro(on) } }
-                            )
+                        )
+                        if (BuildConfig.DEBUG) {
+                            Divider()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RowText(
+                                    title = "Pro for testing",
+                                    subtitle = "Debug builds only. Turns Pro on without a purchase.",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                StudioSwitch(
+                                    checked = debugPro,
+                                    onCheckedChange = { on -> scope.launch { container.settings.setDebugPro(on) } }
+                                )
+                            }
                         }
                     }
                 }
