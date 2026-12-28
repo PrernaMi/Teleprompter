@@ -910,10 +910,10 @@ private data class BoxPlace(
 )
 
 /** Fill of the bar under the script: solid enough to read on any picture. */
-private val BarFill = Color(0xE61B1D20)
+internal val BarFill = Color(0xE61B1D20)
 
 @Composable
-private fun BarButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+internal fun BarButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -961,7 +961,7 @@ private fun BarHandle(icon: ImageVector, description: String, onDrag: (Offset) -
 
 /** "- 140 wpm +". A tap changes the speed by 5; holding keeps changing it. */
 @Composable
-private fun SpeedStepper(wordsPerMinute: Int, onChange: (step: Int) -> Unit) {
+internal fun SpeedStepper(wordsPerMinute: Int, onChange: (step: Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         RepeatButton(AppIcons.Minus, "Slower") { onChange(-5) }
         Text(
@@ -977,7 +977,7 @@ private fun SpeedStepper(wordsPerMinute: Int, onChange: (step: Int) -> Unit) {
 }
 
 @Composable
-private fun RepeatButton(icon: ImageVector, description: String, onStep: () -> Unit) {
+internal fun RepeatButton(icon: ImageVector, description: String, onStep: () -> Unit) {
     val currentOnStep by rememberUpdatedState(onStep)
     val scope = rememberCoroutineScope()
     Box(

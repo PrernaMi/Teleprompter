@@ -30,6 +30,7 @@ private val SECTIONS = listOfNotNull(
     "In short" to "Teleprompter works on your phone. It has no account, no ads and no analytics. Your scripts, your videos and your voice are never sent to us or to anyone else.",
     "Camera and microphone" to "The camera and the microphone are used only while the recording screen is open, to record your video. With Follow my voice, the sound from the microphone is also turned into words on your phone to move the script. That sound is not stored apart from your video and does not leave your phone.",
     "Scripts and videos" to "Scripts are stored inside the app. A recording stays inside the app until you save it to your gallery (Movies/Teleprompter) or share it. Removing the app removes the scripts and the recordings that were not saved to the gallery.",
+    "Floating script" to "When you float a script over other apps, the app only draws its own box on top. It cannot see or read what the other app shows or records.",
     "Internet" to if (EVERYTHING_FREE) {
         "The app uses the internet for one thing only: $INTERNET_PACKS"
     } else {

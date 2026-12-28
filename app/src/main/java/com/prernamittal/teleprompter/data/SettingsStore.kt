@@ -74,6 +74,21 @@ data class RecordingSettings(
     }
 }
 
+/** Text size and place of the script box that floats over other apps. Places are parts of the screen. */
+data class FloatingSettings(
+    val textSizeSp: Int = 22,
+    val width: Float = 0.92f,
+    val height: Float = 0.3f,
+    /** 0 is fully left, 1 fully right. */
+    val x: Float = 0.5f,
+    /** 0 is at the top of the screen, 1 at the bottom. */
+    val y: Float = 0.08f
+) {
+    companion object {
+        val TEXT_SIZES = 12..48
+    }
+}
+
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /** User settings and the last-used recording settings, kept in DataStore. */
@@ -126,6 +141,29 @@ class SettingsStore(context: Context) {
 
     suspend fun setScriptHintsSeen() {
         store.edit { it[SCRIPT_HINTS_SEEN] = true }
+    }
+
+    val floatingSettings: Flow<FloatingSettings> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { prefs ->
+            val defaults = FloatingSettings()
+            FloatingSettings(
+                textSizeSp = prefs[FLOAT_TEXT_SIZE] ?: defaults.textSizeSp,
+                width = prefs[FLOAT_WIDTH] ?: defaults.width,
+                height = prefs[FLOAT_HEIGHT] ?: defaults.height,
+                x = prefs[FLOAT_X] ?: defaults.x,
+                y = prefs[FLOAT_Y] ?: defaults.y
+            )
+        }
+
+    suspend fun setFloatingSettings(value: FloatingSettings) {
+        store.edit { prefs ->
+            prefs[FLOAT_TEXT_SIZE] = value.textSizeSp.coerceIn(FloatingSettings.TEXT_SIZES)
+            prefs[FLOAT_WIDTH] = value.width.coerceIn(0.1f, 1f)
+            prefs[FLOAT_HEIGHT] = value.height.coerceIn(0.05f, 1f)
+            prefs[FLOAT_X] = value.x.coerceIn(0f, 1f)
+            prefs[FLOAT_Y] = value.y.coerceIn(0f, 1f)
+        }
     }
 
     suspend fun setKnownPro(value: Boolean) {
@@ -183,6 +221,11 @@ class SettingsStore(context: Context) {
         val RATIO = stringPreferencesKey("ratio")
         val COUNTDOWN = intPreferencesKey("countdown_seconds")
         val SPEECH_LANGUAGE = stringPreferencesKey("speech_language")
+        val FLOAT_TEXT_SIZE = intPreferencesKey("float_text_size_sp")
+        val FLOAT_WIDTH = floatPreferencesKey("float_width")
+        val FLOAT_HEIGHT = floatPreferencesKey("float_height")
+        val FLOAT_X = floatPreferencesKey("float_x")
+        val FLOAT_Y = floatPreferencesKey("float_y")
         val KNOWN_PRO = booleanPreferencesKey("known_pro")
         val DEBUG_PRO = booleanPreferencesKey("debug_pro")
     }

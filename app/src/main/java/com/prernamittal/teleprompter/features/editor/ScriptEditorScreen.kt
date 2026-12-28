@@ -1,5 +1,7 @@
 package com.prernamittal.teleprompter.features.editor
 
+import com.prernamittal.teleprompter.core.theme.SecondaryButton
+import com.prernamittal.teleprompter.features.floating.rememberFloatingLauncher
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -84,6 +86,15 @@ fun ScriptEditorScreen(
                 else -> importedText = read
             }
         }
+    }
+
+    val float = rememberFloatingLauncher()
+    val startFloating = {
+        scope.launch {
+            viewModel.flush()
+            float(scriptId)
+        }
+        Unit
     }
 
     val startRecording = {
@@ -245,6 +256,13 @@ fun ScriptEditorScreen(
                 icon = AppIcons.Video,
                 enabled = viewModel.loaded,
                 onClick = { if (viewModel.text.text.isBlank()) confirmEmptyRecording = true else startRecording() },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            SecondaryButton(
+                text = "Float over other apps",
+                icon = AppIcons.Layers,
+                onClick = startFloating,
                 modifier = Modifier.fillMaxWidth()
             )
         }

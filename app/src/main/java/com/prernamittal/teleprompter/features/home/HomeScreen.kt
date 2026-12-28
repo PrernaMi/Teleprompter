@@ -1,5 +1,6 @@
 package com.prernamittal.teleprompter.features.home
 
+import com.prernamittal.teleprompter.features.floating.rememberFloatingLauncher
 import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -91,6 +92,7 @@ fun HomeScreen(
     onOpenPro: () -> Unit
 ) {
     val viewModel = screenViewModel { HomeViewModel(it) }
+    val float = rememberFloatingLauncher()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val recordings = appContainer().recordings
     val context = LocalContext.current
@@ -227,6 +229,7 @@ fun HomeScreen(
                             ScriptListRow(
                                 script = script,
                                 onOpen = { onOpenScript(script.id) },
+                                onFloat = { float(script.id) },
                                 onRename = { scriptToRename = script },
                                 onDuplicate = { viewModel.duplicateScript(script.id) },
                                 onDelete = { scriptToDelete = script }
@@ -362,6 +365,7 @@ private fun EmptyState(icon: ImageVector, text: String, actionLabel: String, onA
 private fun ScriptListRow(
     script: ScriptRow,
     onOpen: () -> Unit,
+    onFloat: () -> Unit,
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit
@@ -411,6 +415,8 @@ private fun ScriptListRow(
                     tint = TextMuted
                 )
                 StudioMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) {
+                    StudioMenuRow("Float over apps", AppIcons.Layers, onClick = { menuOpen = false; onFloat() })
+                    StudioMenuDivider()
                     StudioMenuRow("Rename", AppIcons.Pencil, onClick = { menuOpen = false; onRename() })
                     StudioMenuDivider()
                     StudioMenuRow("Duplicate", AppIcons.Copy, onClick = { menuOpen = false; onDuplicate() })

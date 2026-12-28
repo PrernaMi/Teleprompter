@@ -1,5 +1,6 @@
 package com.prernamittal.teleprompter
 
+import com.prernamittal.teleprompter.features.floating.FloatingPrompterService
 import com.prernamittal.teleprompter.app.TeleprompterApp
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -21,6 +22,12 @@ class MainActivity : ComponentActivity() {
                 AppNavHost(navController = rememberNavController())
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Back in the app: the floating script would only cover it, and may show an older text
+        FloatingPrompterService.stop(this)
     }
 
     override fun onResume() {
