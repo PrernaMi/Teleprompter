@@ -1,0 +1,163 @@
+package com.prernamittal.teleprompter.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.prernamittal.teleprompter.recording.FrameRatio
+import com.prernamittal.teleprompter.recording.FrameResolution
+import com.prernamittal.teleprompter.script.ScriptText
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+/** How the script moves. */
+enum class ScrollMode(val label: String) {
+    FIXED("Fixed speed"),
+    VOICE("Follow my voice"),
+    MANUAL("Manual")
+}
+
+/** Calm text colours that stay readable over a camera picture. */
+enum class ScriptColor(val label: String, val argb: Long) {
+    WHITE("White", 0xFFFFFFFF),
+    YELLOW("Yellow", 0xFFFFE27A),
+    SKY("Sky", 0xFF9FD3FF),
+    MINT("Mint", 0xFFA8E6C1),
+    PEACH("Peach", 0xFFFFC9A8)
+}
+
+/** Everything the recording screen remembers between visits. */
+data class RecordingSettings(
+    val frontCamera: Boolean = true,
+    val speedWpm: Int = ScriptText.DEFAULT_WPM,
+    val textSizeSp: Int = 32,
+    /** Line height as a multiple of the text size. */
+    val lineSpacing: Float = 1.35f,
+    val textColor: ScriptColor = ScriptColor.WHITE,
+    /** Darkness of the panel behind the script, 0 (clear) to 1 (black). */
+    val overlayOpacity: Float = 0.45f,
+    /** Part of the screen height the script takes, from the lens side. */
+    val overlayHeight: Float = 0.5f,
+    /** Empty space left and right of the script, as a part of the screen width. */
+    val sideMargin: Float = 0.06f,
+    val mirrorText: Boolean = false,
+    val scrollMode: ScrollMode = ScrollMode.FIXED,
+    val resolution: FrameResolution = FrameResolution.FHD_1080,
+    val frameRate: Int = 30,
+    val ratio: FrameRatio = FrameRatio.PORTRAIT_9_16,
+    val countdownSeconds: Int = 3,
+    /** Code of the language used for "Follow my voice", or null before one was chosen. */
+    val speechLanguage: String? = null
+) {
+    companion object {
+        val TEXT_SIZES = 18..72
+        val LINE_SPACINGS = 1.0f..2.0f
+        val OVERLAY_HEIGHTS = 0.25f..1.0f
+        val SIDE_MARGINS = 0.0f..0.25f
+        val COUNTDOWNS = listOf(0, 3, 5, 10)
+        val FRAME_RATES = listOf(30, 60)
+    }
+}
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** User settings and the last-used recording settings, kept in DataStore. */
+class SettingsStore(context: Context) {
+    private val store = context.applicationContext.settingsDataStore
+
+    val recordingSettings: Flow<RecordingSettings> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it.toRecordingSettings() }
+
+    /** Pro bought on this phone, as last confirmed by Google Play. Lets Pro work without internet. */
+    val knownPro: Flow<Boolean> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[KNOWN_PRO] ?: false }
+
+    /** Debug builds only: pretend Pro is bought. */
+    val debugPro: Flow<Boolean> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[DEBUG_PRO] ?: false }
+
+    suspend fun update(change: (RecordingSettings) -> RecordingSettings) {
+        store.edit { prefs ->
+            val next = change(prefs.toRecordingSettings())
+            prefs[FRONT_CAMERA] = next.frontCamera
+            prefs[SPEED_WPM] = next.speedWpm.coerceIn(ScriptText.MIN_WPM, ScriptText.MAX_WPM)
+            prefs[TEXT_SIZE] = next.textSizeSp.coerceIn(RecordingSettings.TEXT_SIZES)
+            prefs[LINE_SPACING] = next.lineSpacing.coerceIn(RecordingSettings.LINE_SPACINGS)
+            prefs[TEXT_COLOR] = next.textColor.name
+            prefs[OVERLAY_OPACITY] = next.overlayOpacity.coerceIn(0f, 1f)
+            prefs[OVERLAY_HEIGHT] = next.overlayHeight.coerceIn(RecordingSettings.OVERLAY_HEIGHTS)
+            prefs[SIDE_MARGIN] = next.sideMargin.coerceIn(RecordingSettings.SIDE_MARGINS)
+            prefs[MIRROR_TEXT] = next.mirrorText
+            prefs[SCROLL_MODE] = next.scrollMode.name
+            prefs[RESOLUTION] = next.resolution.name
+            prefs[FRAME_RATE] = next.frameRate
+            prefs[RATIO] = next.ratio.name
+            prefs[COUNTDOWN] = next.countdownSeconds
+            val language = next.speechLanguage
+            if (language == null) prefs.remove(SPEECH_LANGUAGE) else prefs[SPEECH_LANGUAGE] = language
+        }
+    }
+
+    suspend fun setKnownPro(value: Boolean) {
+        store.edit { it[KNOWN_PRO] = value }
+    }
+
+    suspend fun setDebugPro(value: Boolean) {
+        store.edit { it[DEBUG_PRO] = value }
+    }
+
+    private fun Preferences.toRecordingSettings(): RecordingSettings {
+        val defaults = RecordingSettings()
+        return RecordingSettings(
+            frontCamera = this[FRONT_CAMERA] ?: defaults.frontCamera,
+            speedWpm = this[SPEED_WPM] ?: defaults.speedWpm,
+            textSizeSp = this[TEXT_SIZE] ?: defaults.textSizeSp,
+            lineSpacing = this[LINE_SPACING] ?: defaults.lineSpacing,
+            textColor = enumOr(this[TEXT_COLOR], defaults.textColor),
+            overlayOpacity = this[OVERLAY_OPACITY] ?: defaults.overlayOpacity,
+            overlayHeight = this[OVERLAY_HEIGHT] ?: defaults.overlayHeight,
+            sideMargin = this[SIDE_MARGIN] ?: defaults.sideMargin,
+            mirrorText = this[MIRROR_TEXT] ?: defaults.mirrorText,
+            scrollMode = enumOr(this[SCROLL_MODE], defaults.scrollMode),
+            resolution = enumOr(this[RESOLUTION], defaults.resolution),
+            frameRate = this[FRAME_RATE] ?: defaults.frameRate,
+            ratio = enumOr(this[RATIO], defaults.ratio),
+            countdownSeconds = this[COUNTDOWN] ?: defaults.countdownSeconds,
+            speechLanguage = this[SPEECH_LANGUAGE]
+        )
+    }
+
+    private inline fun <reified T : Enum<T>> enumOr(name: String?, fallback: T): T =
+        enumValues<T>().firstOrNull { it.name == name } ?: fallback
+
+    private companion object {
+        val FRONT_CAMERA = booleanPreferencesKey("front_camera")
+        val SPEED_WPM = intPreferencesKey("speed_wpm")
+        val TEXT_SIZE = intPreferencesKey("text_size_sp")
+        val LINE_SPACING = floatPreferencesKey("line_spacing")
+        val TEXT_COLOR = stringPreferencesKey("text_color")
+        val OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
+        val OVERLAY_HEIGHT = floatPreferencesKey("overlay_height")
+        val SIDE_MARGIN = floatPreferencesKey("side_margin")
+        val MIRROR_TEXT = booleanPreferencesKey("mirror_text")
+        val SCROLL_MODE = stringPreferencesKey("scroll_mode")
+        val RESOLUTION = stringPreferencesKey("resolution")
+        val FRAME_RATE = intPreferencesKey("frame_rate")
+        val RATIO = stringPreferencesKey("ratio")
+        val COUNTDOWN = intPreferencesKey("countdown_seconds")
+        val SPEECH_LANGUAGE = stringPreferencesKey("speech_language")
+        val KNOWN_PRO = booleanPreferencesKey("known_pro")
+        val DEBUG_PRO = booleanPreferencesKey("debug_pro")
+    }
+}

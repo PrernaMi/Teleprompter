@@ -1,0 +1,44 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+build/
+.kotlin/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Model weights & binaries
+*.onnx
+*.weights
+*.bin
+*.pt
+
+# Scratch & dumps
+scratch/
+window_dump.xml
+*.xml.dump
+*.png
+*.mp4
+*.wav
+
+# Release signing: never commit these
+key.properties
+*.jks
+*.keystore
+
+# Build outputs exported from Android Studio (too large for GitHub)
+*.aab
+*.apk
+app/release/
+
+# App icons and images must be committed, despite the *.png rule above
+!app/src/main/res/**/*.png
