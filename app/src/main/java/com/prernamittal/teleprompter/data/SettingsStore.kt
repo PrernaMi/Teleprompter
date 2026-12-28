@@ -44,8 +44,14 @@ data class RecordingSettings(
     val textColor: ScriptColor = ScriptColor.WHITE,
     /** Darkness of the panel behind the script, 0 (clear) to 1 (black). */
     val overlayOpacity: Float = 0.45f,
-    /** Part of the screen height the script takes, from the lens side. */
-    val overlayHeight: Float = 0.5f,
+    /** Height of the script box, as a part of the room it can move in. */
+    val overlayHeight: Float = 0.42f,
+    /** Width of the script box, as a part of the room it can move in. */
+    val overlayWidth: Float = 0.94f,
+    /** Where the box sits: 0 is fully left, 1 fully right. */
+    val overlayX: Float = 0.5f,
+    /** Where the box sits: 0 is at the top, next to the lens, 1 at the bottom. */
+    val overlayY: Float = 0f,
     /** Empty space left and right of the script, as a part of the screen width. */
     val sideMargin: Float = 0.06f,
     val mirrorText: Boolean = false,
@@ -60,7 +66,8 @@ data class RecordingSettings(
     companion object {
         val TEXT_SIZES = 18..72
         val LINE_SPACINGS = 1.0f..2.0f
-        val OVERLAY_HEIGHTS = 0.25f..1.0f
+        val OVERLAY_HEIGHTS = 0.15f..1.0f
+        val OVERLAY_WIDTHS = 0.4f..1.0f
         val SIDE_MARGINS = 0.0f..0.25f
         val COUNTDOWNS = listOf(0, 3, 5, 10)
         val FRAME_RATES = listOf(30, 60)
@@ -97,6 +104,9 @@ class SettingsStore(context: Context) {
             prefs[TEXT_COLOR] = next.textColor.name
             prefs[OVERLAY_OPACITY] = next.overlayOpacity.coerceIn(0f, 1f)
             prefs[OVERLAY_HEIGHT] = next.overlayHeight.coerceIn(RecordingSettings.OVERLAY_HEIGHTS)
+            prefs[OVERLAY_WIDTH] = next.overlayWidth.coerceIn(RecordingSettings.OVERLAY_WIDTHS)
+            prefs[OVERLAY_X] = next.overlayX.coerceIn(0f, 1f)
+            prefs[OVERLAY_Y] = next.overlayY.coerceIn(0f, 1f)
             prefs[SIDE_MARGIN] = next.sideMargin.coerceIn(RecordingSettings.SIDE_MARGINS)
             prefs[MIRROR_TEXT] = next.mirrorText
             prefs[SCROLL_MODE] = next.scrollMode.name
@@ -107,6 +117,15 @@ class SettingsStore(context: Context) {
             val language = next.speechLanguage
             if (language == null) prefs.remove(SPEECH_LANGUAGE) else prefs[SPEECH_LANGUAGE] = language
         }
+    }
+
+    /** True once the creator has closed the short "how the script box works" note. */
+    val scriptHintsSeen: Flow<Boolean> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[SCRIPT_HINTS_SEEN] ?: false }
+
+    suspend fun setScriptHintsSeen() {
+        store.edit { it[SCRIPT_HINTS_SEEN] = true }
     }
 
     suspend fun setKnownPro(value: Boolean) {
@@ -127,6 +146,9 @@ class SettingsStore(context: Context) {
             textColor = enumOr(this[TEXT_COLOR], defaults.textColor),
             overlayOpacity = this[OVERLAY_OPACITY] ?: defaults.overlayOpacity,
             overlayHeight = this[OVERLAY_HEIGHT] ?: defaults.overlayHeight,
+            overlayWidth = this[OVERLAY_WIDTH] ?: defaults.overlayWidth,
+            overlayX = this[OVERLAY_X] ?: defaults.overlayX,
+            overlayY = this[OVERLAY_Y] ?: defaults.overlayY,
             sideMargin = this[SIDE_MARGIN] ?: defaults.sideMargin,
             mirrorText = this[MIRROR_TEXT] ?: defaults.mirrorText,
             scrollMode = enumOr(this[SCROLL_MODE], defaults.scrollMode),
@@ -150,6 +172,10 @@ class SettingsStore(context: Context) {
         val OVERLAY_OPACITY = floatPreferencesKey("overlay_opacity")
         val OVERLAY_HEIGHT = floatPreferencesKey("overlay_height")
         val SIDE_MARGIN = floatPreferencesKey("side_margin")
+        val OVERLAY_WIDTH = floatPreferencesKey("overlay_width")
+        val OVERLAY_X = floatPreferencesKey("overlay_x")
+        val OVERLAY_Y = floatPreferencesKey("overlay_y")
+        val SCRIPT_HINTS_SEEN = booleanPreferencesKey("script_hints_seen")
         val MIRROR_TEXT = booleanPreferencesKey("mirror_text")
         val SCROLL_MODE = stringPreferencesKey("scroll_mode")
         val RESOLUTION = stringPreferencesKey("resolution")

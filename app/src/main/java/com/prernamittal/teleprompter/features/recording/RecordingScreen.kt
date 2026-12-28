@@ -1,5 +1,22 @@
 package com.prernamittal.teleprompter.features.recording
 
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import com.prernamittal.teleprompter.script.ScriptText
+import com.prernamittal.teleprompter.data.RecordingSettings
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -119,6 +136,11 @@ private fun RecordingContent(
     var cameraProblem by remember { mutableStateOf<String?>(null) }
     var cameraRetry by remember { mutableIntStateOf(0) }
     var pickLanguage by remember { mutableStateOf(false) }
+    // The tools stay out of the way until asked for, so the picture is clear
+    var toolsOpen by rememberSaveable { mutableStateOf(false) }
+    val hintsSeen by container.settings.scriptHintsSeen.collectAsState(initial = true)
+    val scope = rememberCoroutineScope()
+    val dismissHints: () -> Unit = { scope.launch { container.settings.setScriptHintsSeen() } }
 
     RecordingWindowMode(lockRotation = viewModel.isBusy)
 
@@ -160,12 +182,13 @@ private fun RecordingContent(
         }
     }
 
-    BackHandler(enabled = openTool != null || viewModel.isBusy) {
+    BackHandler(enabled = toolsOpen || viewModel.isBusy) {
         when {
             viewModel.phase is RecordingPhase.Countdown -> viewModel.cancelCountdown()
             viewModel.isRecordingOrPaused -> viewModel.stop(StopReason.USER)
             viewModel.phase == RecordingPhase.Saving -> Unit
-            else -> openTool = null
+            openTool != null -> openTool = null
+            else -> toolsOpen = false
         }
     }
 
@@ -225,6 +248,7 @@ private fun RecordingContent(
 
     val phase = viewModel.phase
     val controlsVisible = phase !is RecordingPhase.Countdown
+    val showHints = !hintsSeen && phase == RecordingPhase.Idle && viewModel.words.isNotEmpty() && !toolsOpen
 
     Box(
         modifier = Modifier
@@ -233,7 +257,7 @@ private fun RecordingContent(
     ) {
         CameraPreview(recorder = viewModel.recorder, modifier = Modifier.fillMaxSize())
 
-        // ---- Script, from the top edge where the lens is ----
+        // ---- Script: a box that floats on the picture and starts next to the lens ----
         val onBackPressed = {
             when {
                 viewModel.phase is RecordingPhase.Countdown -> viewModel.cancelCountdown()
@@ -242,113 +266,34 @@ private fun RecordingContent(
                 else -> onBack()
             }
         }
-        if (landscape) {
-            // A wide screen is short: the buttons go to the side so the script keeps its full height
-            Box(
+        if (viewModel.scriptLoaded) {
+            ScriptBox(
+                viewModel = viewModel,
+                settings = settings,
+                languageReady = languageReady,
+                onChooseLanguage = { pickLanguage = true },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(settings.overlayHeight)
-                    .background(Color.Black.copy(alpha = settings.overlayOpacity))
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            ) {
-                if (viewModel.scriptLoaded) {
-                    ScriptOverlay(
-                        text = viewModel.scriptText,
-                        words = viewModel.words,
-                        prompter = viewModel.prompter,
-                        settings = settings,
-                        voiceWord = viewModel::voiceWord,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(start = 52.dp, end = SideControlsWidth)
-                    )
-                    if (viewModel.words.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = SideControlsWidth)
-                        ) {
-                            ScriptStatus(
-                                playing = viewModel.prompter.playing,
-                                mode = settings.scrollMode,
-                                voiceState = viewModel.voiceState,
-                                languageReady = languageReady,
-                                onTogglePlaying = { viewModel.prompter.playing = !viewModel.prompter.playing },
-                                onChooseLanguage = { pickLanguage = true }
-                            )
-                        }
-                    }
-                }
-                if (phase != RecordingPhase.Idle && phase !is RecordingPhase.Countdown) {
-                    TimerPill(
-                        phase, viewModel.elapsedMs, isPro,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 8.dp, end = SideControlsWidth)
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
-                    .padding(start = 4.dp, top = 4.dp)
-            ) {
-                FloatingIconButton(AppIcons.ArrowLeft, "Back", onClick = onBackPressed)
-                if (viewModel.words.isNotEmpty()) {
-                    FloatingIconButton(AppIcons.ArrowUpToLine, "Back to the start of the script") {
-                        viewModel.prompter.backToStart()
-                    }
-                }
-                if (!viewModel.isBusy) {
-                    FloatingIconButton(AppIcons.SwitchCamera, "Switch camera") {
-                        viewModel.update { it.copy(frontCamera = !it.frontCamera) }
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(settings.overlayHeight)
-                    .background(Color.Black.copy(alpha = settings.overlayOpacity))
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            ) {
-                TopRow(
-                    phase = phase,
-                    elapsedMs = viewModel.elapsedMs,
-                    isPro = isPro,
-                    title = viewModel.scriptTitle,
-                    canSwitchCamera = !viewModel.isBusy,
-                    onBack = onBackPressed,
-                    onSwitchCamera = { viewModel.update { it.copy(frontCamera = !it.frontCamera) } }
-                )
-                if (viewModel.scriptLoaded) {
-                    ScriptOverlay(
-                        text = viewModel.scriptText,
-                        words = viewModel.words,
-                        prompter = viewModel.prompter,
-                        settings = settings,
-                        voiceWord = viewModel::voiceWord,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    )
-                    if (viewModel.words.isNotEmpty()) {
-                        ScriptFooter(
-                            playing = viewModel.prompter.playing,
-                            mode = settings.scrollMode,
-                            voiceState = viewModel.voiceState,
-                            languageReady = languageReady,
-                            onBackToStart = { viewModel.prompter.backToStart() },
-                            onTogglePlaying = { viewModel.prompter.playing = !viewModel.prompter.playing },
-                            onChooseLanguage = { pickLanguage = true }
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    // Below the top buttons; in landscape also clear of the record button at the side
+                    .padding(top = 52.dp, end = if (landscape) SideControlsWidth else 0.dp)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+        ) {
+            TopRow(
+                phase = phase,
+                elapsedMs = viewModel.elapsedMs,
+                isPro = isPro,
+                title = "",
+                canSwitchCamera = !viewModel.isBusy,
+                onBack = onBackPressed,
+                onSwitchCamera = { viewModel.update { it.copy(frontCamera = !it.frontCamera) } }
+            )
         }
 
         // ---- Camera trouble ----
@@ -384,10 +329,19 @@ private fun RecordingContent(
                 vertical = landscape,
                 enabled = cameraProblem == null,
                 onRecord = {
-                    if (phase == RecordingPhase.Idle) openTool = null
+                    if (phase == RecordingPhase.Idle) {
+                        openTool = null
+                        toolsOpen = false
+                    }
                     viewModel.onRecordButton()
                 },
-                onPause = viewModel::togglePause
+                onPause = viewModel::togglePause,
+                tools = {
+                    ToolsButton(open = toolsOpen) {
+                        toolsOpen = !toolsOpen
+                        if (!toolsOpen) openTool = null
+                    }
+                }
             )
         }
         val toolsAndPanel: @Composable () -> Unit = {
@@ -424,6 +378,7 @@ private fun RecordingContent(
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
         ) {
+            val showFreeNotice = phase == RecordingPhase.Idle && !isPro && !toolsOpen && !showHints
             if (landscape) {
                 Box(Modifier.fillMaxSize()) {
                     Box(
@@ -432,22 +387,24 @@ private fun RecordingContent(
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
                             .padding(end = 16.dp)
                     ) { recordControls() }
-                    if (phase == RecordingPhase.Idle && !isPro && openTool == null) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                                .padding(bottom = 72.dp)
-                        ) { FreeNotice(onOpenPro = onOpenPro) }
-                    }
-                    Box(
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .widthIn(max = 560.dp)
-                            .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                            .background(GlobalBackground)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                    ) { toolsAndPanel() }
+                    ) {
+                        if (showHints) ScriptHints(onDone = dismissHints)
+                        if (showFreeNotice) FreeNotice(onOpenPro = onOpenPro)
+                        Spacer(Modifier.height(12.dp))
+                        AnimatedVisibility(visible = toolsOpen) {
+                            Box(
+                                modifier = Modifier
+                                    .widthIn(max = 560.dp)
+                                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                                    .background(GlobalBackground)
+                            ) { toolsAndPanel() }
+                        }
+                    }
                 }
             } else {
                 Column(
@@ -455,18 +412,27 @@ private fun RecordingContent(
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (phase == RecordingPhase.Idle && !isPro && openTool == null) {
+                    if (showHints) {
+                        ScriptHints(onDone = dismissHints)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    if (showFreeNotice) {
                         FreeNotice(onOpenPro = onOpenPro)
                         Spacer(Modifier.height(10.dp))
                     }
                     recordControls()
-                    Spacer(Modifier.height(14.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(GlobalBackground)
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    ) { toolsAndPanel() }
+                    Spacer(Modifier.height(if (toolsOpen) 14.dp else 28.dp))
+                    AnimatedVisibility(visible = toolsOpen) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(GlobalBackground)
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                        ) { toolsAndPanel() }
+                    }
+                    if (!toolsOpen) {
+                        Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+                    }
                 }
             }
         }
@@ -575,30 +541,6 @@ private fun TimerPill(phase: RecordingPhase, elapsedMs: Long, isPro: Boolean, mo
             style = MaterialTheme.typography.labelLarge,
             color = if (ending) PremiumGold else TextAndIconWhite
         )
-    }
-}
-
-/** Under the script: back to the start, and whether the script is moving. */
-@Composable
-private fun ScriptFooter(
-    playing: Boolean,
-    mode: ScrollMode,
-    voiceState: VoiceState,
-    languageReady: Boolean,
-    onBackToStart: () -> Unit,
-    onTogglePlaying: () -> Unit,
-    onChooseLanguage: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FloatingIconButton(AppIcons.ArrowUpToLine, "Back to the start of the script", onClick = onBackToStart)
-        Spacer(Modifier.weight(1f))
-        ScriptStatus(playing, mode, voiceState, languageReady, onTogglePlaying, onChooseLanguage)
-        Spacer(Modifier.width(6.dp))
     }
 }
 
@@ -711,7 +653,8 @@ private fun RecordControls(
     vertical: Boolean,
     enabled: Boolean,
     onRecord: () -> Unit,
-    onPause: () -> Unit
+    onPause: () -> Unit,
+    tools: @Composable () -> Unit
 ) {
     val recording = phase == RecordingPhase.Recording || phase == RecordingPhase.Paused
     val pause: @Composable () -> Unit = {
@@ -771,13 +714,301 @@ private fun RecordControls(
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
             pause()
             record()
-            Spacer(Modifier.size(52.dp))
+            tools()
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             pause()
             record()
-            Spacer(Modifier.size(52.dp))
+            tools()
         }
+    }
+}
+
+/** Opens and closes the row of tools. Sits next to the record button. */
+@Composable
+private fun ToolsButton(open: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(52.dp)
+            .clip(CircleShape)
+            .background(if (open) Color.White else FloatingFill)
+            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = if (open) "Close tools" else "Open tools" }
+    ) {
+        Icon(
+            AppIcons.SlidersHorizontal,
+            contentDescription = null,
+            tint = if (open) Color(0xFF111418) else TextAndIconWhite,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+/** Shown once: how the script box is handled. */
+@Composable
+private fun ScriptHints(onDone: () -> Unit) {
+    StudioCard(
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .widthIn(max = 380.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Your script box", style = MaterialTheme.typography.titleSmall, color = TextAndIconWhite)
+            Spacer(Modifier.height(8.dp))
+            HintLine(AppIcons.Play, "Tap the script to start or pause it. Drag it to scroll.")
+            HintLine(AppIcons.Plus, "Minus and plus change the speed. Hold one to change it fast.")
+            HintLine(AppIcons.Move, "The two handles move the box and change its size.")
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton(text = "Got it", onClick = onDone, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun HintLine(icon: ImageVector, text: String) {
+    Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        Icon(icon, contentDescription = null, tint = TextMuted, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = TextAndIconWhite)
+    }
+}
+
+/**
+ * The script in a box that floats on the camera picture, with a bar of controls under it: back to
+ * the start, play or pause, the speed, and two handles to move the box and to change its size.
+ * [modifier] gives the room the box may move in.
+ */
+@Composable
+private fun ScriptBox(
+    viewModel: RecordingViewModel,
+    settings: RecordingSettings,
+    languageReady: Boolean,
+    onChooseLanguage: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val density = LocalDensity.current
+        val roomWidth = constraints.maxWidth.toFloat()
+        val roomHeight = constraints.maxHeight.toFloat()
+        val smallestWidth = minOf(with(density) { 300.dp.toPx() }, roomWidth)
+        val smallestHeight = minOf(with(density) { 132.dp.toPx() }, roomHeight)
+        val boxWidth = (roomWidth * settings.overlayWidth).coerceIn(smallestWidth, roomWidth)
+        val boxHeight = (roomHeight * settings.overlayHeight).coerceIn(smallestHeight, roomHeight)
+        val left = (roomWidth - boxWidth) * settings.overlayX
+        val top = (roomHeight - boxHeight) * settings.overlayY
+
+        // The drag handlers live as long as the box, so they read the newest numbers through this
+        val place by rememberUpdatedState(BoxPlace(roomWidth, roomHeight, boxWidth, boxHeight, left, top, smallestWidth, smallestHeight))
+        fun store(newLeft: Float, newTop: Float, newWidth: Float, newHeight: Float) {
+            val freeX = place.roomWidth - newWidth
+            val freeY = place.roomHeight - newHeight
+            viewModel.update {
+                it.copy(
+                    overlayWidth = newWidth / place.roomWidth,
+                    overlayHeight = newHeight / place.roomHeight,
+                    overlayX = if (freeX > 1f) (newLeft / freeX).coerceIn(0f, 1f) else 0.5f,
+                    overlayY = if (freeY > 1f) (newTop / freeY).coerceIn(0f, 1f) else 0f
+                )
+            }
+        }
+
+        val corner = 12.dp
+        Column(
+            modifier = Modifier
+                .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                .size(with(density) { boxWidth.toDp() }, with(density) { boxHeight.toDp() })
+        ) {
+            ScriptOverlay(
+                text = viewModel.scriptText,
+                words = viewModel.words,
+                prompter = viewModel.prompter,
+                settings = settings,
+                voiceWord = viewModel::voiceWord,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = corner, topEnd = corner))
+                    .background(Color.Black.copy(alpha = settings.overlayOpacity))
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner))
+                    .background(BarFill)
+            ) {
+                if (viewModel.words.isNotEmpty()) {
+                    BarButton(AppIcons.ArrowUpToLine, "Back to the start of the script") { viewModel.prompter.backToStart() }
+                    if (settings.scrollMode != ScrollMode.MANUAL) {
+                        val playing = viewModel.prompter.playing
+                        BarButton(
+                            if (playing) AppIcons.Pause else AppIcons.Play,
+                            if (playing) "Pause the script" else "Start the script"
+                        ) { viewModel.prompter.playing = !playing }
+                    }
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    when {
+                        viewModel.words.isEmpty() -> Unit
+                        settings.scrollMode == ScrollMode.FIXED -> SpeedStepper(
+                            wordsPerMinute = settings.speedWpm,
+                            onChange = { step ->
+                                viewModel.update {
+                                    it.copy(speedWpm = (it.speedWpm + step).coerceIn(ScriptText.MIN_WPM, ScriptText.MAX_WPM))
+                                }
+                            }
+                        )
+                        settings.scrollMode == ScrollMode.VOICE && !languageReady -> BarText("Choose a language", onChooseLanguage)
+                        settings.scrollMode == ScrollMode.VOICE -> BarText(
+                            when (viewModel.voiceState) {
+                                VoiceState.LISTENING -> "Listening"
+                                VoiceState.FAILED -> "Not listening"
+                                else -> "Getting ready"
+                            },
+                            onClick = null
+                        )
+                        else -> BarText("Drag to scroll", onClick = null)
+                    }
+                }
+                BarHandle(AppIcons.Move, "Move the script box") { drag ->
+                    val current = place
+                    store(
+                        (current.left + drag.x).coerceIn(0f, current.roomWidth - current.width),
+                        (current.top + drag.y).coerceIn(0f, current.roomHeight - current.height),
+                        current.width,
+                        current.height
+                    )
+                }
+                BarHandle(AppIcons.MoveDiagonal2, "Change the size of the script box") { drag ->
+                    val current = place
+                    store(
+                        current.left,
+                        current.top,
+                        (current.width + drag.x).coerceIn(current.smallestWidth, current.roomWidth - current.left),
+                        (current.height + drag.y).coerceIn(current.smallestHeight, current.roomHeight - current.top)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Where the script box is, in pixels, inside the room it may move in. */
+private data class BoxPlace(
+    val roomWidth: Float,
+    val roomHeight: Float,
+    val width: Float,
+    val height: Float,
+    val left: Float,
+    val top: Float,
+    val smallestWidth: Float,
+    val smallestHeight: Float
+)
+
+/** Fill of the bar under the script: solid enough to read on any picture. */
+private val BarFill = Color(0xE61B1D20)
+
+@Composable
+private fun BarButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(44.dp)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description }
+    ) {
+        Icon(icon, contentDescription = null, tint = TextAndIconWhite, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun BarText(text: String, onClick: (() -> Unit)?) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (onClick != null) PremiumGold else TextMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 12.dp)
+    )
+}
+
+/** A handle that is dragged, not tapped. [onDrag] gets each move in pixels. */
+@Composable
+private fun BarHandle(icon: ImageVector, description: String, onDrag: (Offset) -> Unit) {
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(44.dp)
+            .semantics { contentDescription = description }
+            .pointerInput(Unit) {
+                detectDragGestures { change, amount ->
+                    change.consume()
+                    currentOnDrag(amount)
+                }
+            }
+    ) {
+        Icon(icon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** "- 140 wpm +". A tap changes the speed by 5; holding keeps changing it. */
+@Composable
+private fun SpeedStepper(wordsPerMinute: Int, onChange: (step: Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RepeatButton(AppIcons.Minus, "Slower") { onChange(-5) }
+        Text(
+            text = "$wordsPerMinute wpm",
+            style = MaterialTheme.typography.labelLarge,
+            color = TextAndIconWhite,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 68.dp)
+        )
+        RepeatButton(AppIcons.Plus, "Faster") { onChange(5) }
+    }
+}
+
+@Composable
+private fun RepeatButton(icon: ImageVector, description: String, onStep: () -> Unit) {
+    val currentOnStep by rememberUpdatedState(onStep)
+    val scope = rememberCoroutineScope()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(44.dp)
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+                onClick {
+                    currentOnStep()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        currentOnStep()
+                        val repeating = scope.launch {
+                            delay(400)
+                            while (true) {
+                                currentOnStep()
+                                delay(70)
+                            }
+                        }
+                        tryAwaitRelease()
+                        repeating.cancel()
+                    }
+                )
+            }
+    ) {
+        Icon(icon, contentDescription = null, tint = TextAndIconWhite, modifier = Modifier.size(18.dp))
     }
 }

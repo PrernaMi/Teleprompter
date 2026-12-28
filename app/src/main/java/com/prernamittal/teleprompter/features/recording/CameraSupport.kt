@@ -1,5 +1,8 @@
 package com.prernamittal.teleprompter.features.recording
 
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -106,15 +109,21 @@ fun rememberScreenRotation(): Int {
 }
 
 /**
- * While this is on screen: the display stays on, and the screen may turn with the phone unless
+ * While this is on screen: the display stays on, the system bars are hidden, and the screen may turn with the phone unless
  * [lockRotation] is set (during a recording, so the picture does not flip half way).
  */
 @Composable
 fun RecordingWindowMode(lockRotation: Boolean) {
     val activity = LocalContext.current.findActivity()
     DisposableEffect(activity) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val window = activity?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // The camera gets the whole screen; a swipe from the edge brings the system bars back for a moment
+        val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
+            bars?.show(WindowInsetsCompat.Type.systemBars())
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }

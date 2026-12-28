@@ -214,19 +214,32 @@ fun RecordingPanel(
                     onValue = { value -> onChange { it.copy(overlayOpacity = (value * 20).roundToInt() / 20f) } }
                 )
                 SliderRow(
-                    label = "Height",
-                    value = settings.overlayHeight,
-                    range = RecordingSettings.OVERLAY_HEIGHTS,
-                    valueText = "${(settings.overlayHeight * 100).roundToInt()}%",
-                    onValue = { value -> onChange { it.copy(overlayHeight = (value * 20).roundToInt() / 20f) } }
-                )
-                SliderRow(
                     label = "Margins",
                     value = settings.sideMargin,
                     range = RecordingSettings.SIDE_MARGINS,
                     valueText = "${(settings.sideMargin * 100).roundToInt()}%",
                     onValue = { value -> onChange { it.copy(sideMargin = (value * 100).roundToInt() / 100f) } }
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        Caption("Move and resize the script with the two handles under it.")
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    StudioChip(
+                        text = "Reset place",
+                        icon = AppIcons.RotateCcw,
+                        selected = false,
+                        onClick = {
+                            val fresh = RecordingSettings()
+                            onChange {
+                                it.copy(
+                                    overlayWidth = fresh.overlayWidth, overlayHeight = fresh.overlayHeight,
+                                    overlayX = fresh.overlayX, overlayY = fresh.overlayY
+                                )
+                            }
+                        }
+                    )
+                }
             }
 
             RecordingTool.MIRROR -> {
