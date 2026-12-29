@@ -2,7 +2,7 @@ package com.prernamittal.teleprompter.features.home
 
 import com.prernamittal.teleprompter.features.floating.rememberFloatingLauncher
 import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.painterResource
 import com.prernamittal.teleprompter.R
 import com.prernamittal.teleprompter.core.common.appContainer
 import com.prernamittal.teleprompter.core.common.screenViewModel
@@ -291,7 +292,7 @@ private fun NewScriptCard(onNewScript: () -> Unit, onRecordWithoutScript: () -> 
                     )
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                PrompterPicture(modifier = Modifier.size(width = 68.dp, height = 96.dp))
+                PrompterPicture(modifier = Modifier.size(88.dp))
             }
             Spacer(modifier = Modifier.height(16.dp))
             PrimaryButton(
@@ -311,38 +312,14 @@ private fun NewScriptCard(onNewScript: () -> Unit, onRecordWithoutScript: () -> 
     }
 }
 
-/** Small drawing of a phone: lens on top, script lines under it, the line being read in the primary colour, a record dot. */
+/** The app icon, shown in the home card. */
 @Composable
 private fun PrompterPicture(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val line = 1.5.dp.toPx()
-        val corner = CornerRadius(12.dp.toPx())
-        drawRoundRect(color = SurfaceRaised, cornerRadius = corner)
-        drawRoundRect(color = OutlineSubtle, cornerRadius = corner, style = Stroke(line))
-
-        drawCircle(color = TextFaint, radius = 2.5.dp.toPx(), center = Offset(size.width / 2f, size.height * 0.10f))
-
-        val barHeight = 5.dp.toPx()
-        val barCorner = CornerRadius(barHeight / 2f)
-        val left = size.width * 0.16f
-        val gap = barHeight * 2.1f
-        val firstY = size.height * 0.22f
-        val widths = listOf(0.68f, 0.56f, 0.64f, 0.44f)
-        widths.forEachIndexed { index, part ->
-            drawRoundRect(
-                color = when (index) {
-                    1 -> PrimaryButtonColor
-                    0 -> TextFaint
-                    else -> TextAndIconWhite
-                },
-                topLeft = Offset(left, firstY + gap * index),
-                size = Size(size.width * part, barHeight),
-                cornerRadius = barCorner
-            )
-        }
-        drawCircle(color = TextAndIconWhite, radius = 8.dp.toPx(), center = Offset(size.width / 2f, size.height * 0.84f), style = Stroke(line))
-        drawCircle(color = DangerRed, radius = 5.dp.toPx(), center = Offset(size.width / 2f, size.height * 0.84f))
-    }
+    Image(
+        painter = painterResource(R.drawable.app_icon_art),
+        contentDescription = null,
+        modifier = modifier
+    )
 }
 
 @Composable
