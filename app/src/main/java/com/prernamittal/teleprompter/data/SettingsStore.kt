@@ -99,16 +99,6 @@ class SettingsStore(context: Context) {
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it.toRecordingSettings() }
 
-    /** Pro bought on this phone, as last confirmed by Google Play. Lets Pro work without internet. */
-    val knownPro: Flow<Boolean> = store.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[KNOWN_PRO] ?: false }
-
-    /** Debug builds only: pretend Pro is bought. */
-    val debugPro: Flow<Boolean> = store.data
-        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map { it[DEBUG_PRO] ?: false }
-
     suspend fun update(change: (RecordingSettings) -> RecordingSettings) {
         store.edit { prefs ->
             val next = change(prefs.toRecordingSettings())
@@ -166,14 +156,6 @@ class SettingsStore(context: Context) {
         }
     }
 
-    suspend fun setKnownPro(value: Boolean) {
-        store.edit { it[KNOWN_PRO] = value }
-    }
-
-    suspend fun setDebugPro(value: Boolean) {
-        store.edit { it[DEBUG_PRO] = value }
-    }
-
     private fun Preferences.toRecordingSettings(): RecordingSettings {
         val defaults = RecordingSettings()
         return RecordingSettings(
@@ -226,7 +208,5 @@ class SettingsStore(context: Context) {
         val FLOAT_HEIGHT = floatPreferencesKey("float_height")
         val FLOAT_X = floatPreferencesKey("float_x")
         val FLOAT_Y = floatPreferencesKey("float_y")
-        val KNOWN_PRO = booleanPreferencesKey("known_pro")
-        val DEBUG_PRO = booleanPreferencesKey("debug_pro")
     }
 }

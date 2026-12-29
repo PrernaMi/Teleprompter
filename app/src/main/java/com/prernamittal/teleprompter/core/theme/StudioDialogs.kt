@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -88,7 +89,7 @@ fun StudioDialog(
     }
 }
 
-/** A yes-or-no question. [destructive] tints the icon and the confirm button a calm red. */
+/** A yes-or-no question. [destructive] tints the confirm button. */
 @Composable
 fun StudioConfirmDialog(
     title: String,
@@ -100,24 +101,29 @@ fun StudioConfirmDialog(
     destructive: Boolean = false
 ) {
     StudioDialog(onDismiss = onDismiss) {
-        val accent = if (destructive) DangerSoft else Accent
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(accent.copy(alpha = 0.14f))
-        ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-        }
+        // A plain white icon, centred, with the title and message centred under it
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = TextAndIconWhite,
+            modifier = Modifier.align(Alignment.CenterHorizontally).size(32.dp)
+        )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = TextAndIconWhite
+            color = TextAndIconWhite,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = message, style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(modifier = Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SecondaryButton("Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))

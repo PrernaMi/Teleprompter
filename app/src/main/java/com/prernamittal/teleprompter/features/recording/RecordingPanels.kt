@@ -43,11 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.prernamittal.teleprompter.billing.RecordingLimits
 import com.prernamittal.teleprompter.core.theme.AppIcons
 import com.prernamittal.teleprompter.core.theme.Accent
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
-import com.prernamittal.teleprompter.core.theme.PremiumGold
 import com.prernamittal.teleprompter.core.theme.StudioChip
 import com.prernamittal.teleprompter.core.theme.StudioSlider
 import com.prernamittal.teleprompter.core.theme.StudioSwitch
@@ -133,21 +131,19 @@ fun RecordingToolRow(open: RecordingTool?, onToggle: (RecordingTool) -> Unit, mo
 fun RecordingPanel(
     tool: RecordingTool,
     settings: RecordingSettings,
-    isPro: Boolean,
     abilities: CameraAbilities,
     wordCount: Int,
     voiceState: VoiceState,
     languageReady: Boolean,
     /** The last words speech recognition understood, or empty. */
     heard: String,
-    /** The size and frame rate that will really be recorded, after Pro and camera limits. */
+    /** The size and frame rate that will really be recorded, after the camera's limits. */
     shownResolution: FrameResolution,
     shownFrameRate: Int,
     videoLocked: Boolean,
     onChange: ((RecordingSettings) -> RecordingSettings) -> Unit,
     onPickMode: (ScrollMode) -> Unit,
     onChangeLanguage: () -> Unit,
-    onOpenPro: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -331,27 +327,23 @@ fun RecordingPanel(
             RecordingTool.VIDEO -> {
                 OptionRow("Size") {
                     FrameResolution.entries.forEach { option ->
-                        val needsPro = !RecordingLimits.isResolutionAllowed(isPro, option)
                         val available = option != FrameResolution.UHD_4K || abilities.supports4k
                         StudioChip(
                             text = option.label,
-                            icon = if (needsPro && available) AppIcons.Lock else null,
                             selected = option == shownResolution,
                             enabled = !videoLocked && available,
-                            onClick = { if (needsPro) onOpenPro() else onChange { it.copy(resolution = option) } }
+                            onClick = { onChange { it.copy(resolution = option) } }
                         )
                     }
                 }
                 OptionRow("Frames") {
                     RecordingSettings.FRAME_RATES.forEach { option ->
-                        val needsPro = !RecordingLimits.isFrameRateAllowed(isPro, option)
                         val available = option <= 30 || abilities.supports60fps
                         StudioChip(
                             text = "$option fps",
-                            icon = if (needsPro && available) AppIcons.Lock else null,
                             selected = option == shownFrameRate,
                             enabled = !videoLocked && available,
-                            onClick = { if (needsPro) onOpenPro() else onChange { it.copy(frameRate = option) } }
+                            onClick = { onChange { it.copy(frameRate = option) } }
                         )
                     }
                 }
@@ -369,7 +361,6 @@ fun RecordingPanel(
                     if (videoLocked) add("Video settings cannot change while recording.")
                     if (!abilities.supports4k) add("4K is not available on this camera.")
                     if (!abilities.supports60fps) add("60 fps is not available on this camera.")
-                    if (!isPro && (abilities.supports4k || abilities.supports60fps)) add("4K and 60 fps are part of Pro.")
                 }
                 if (notes.isNotEmpty()) Caption(notes.joinToString(" "))
             }
@@ -461,18 +452,4 @@ private fun ColourSwatch(option: ScriptColor, selected: Boolean, onClick: () -> 
                 .background(Color(option.argb))
         )
     }
-}
-
-/** Small gold "Pro" tag. */
-@Composable
-fun ProTag(modifier: Modifier = Modifier) {
-    Text(
-        text = "PRO",
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-        color = PremiumGold,
-        modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(PremiumGold.copy(alpha = 0.14f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    )
 }

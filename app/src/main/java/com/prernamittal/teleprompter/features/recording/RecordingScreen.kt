@@ -78,14 +78,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
-import com.prernamittal.teleprompter.billing.RecordingLimits
 import com.prernamittal.teleprompter.core.common.appContainer
 import com.prernamittal.teleprompter.core.common.screenViewModel
 import com.prernamittal.teleprompter.core.navigation.StopReason
 import com.prernamittal.teleprompter.core.theme.AppIcons
+import com.prernamittal.teleprompter.core.theme.Accent
 import com.prernamittal.teleprompter.core.theme.DangerRed
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
-import com.prernamittal.teleprompter.core.theme.PremiumGold
 import com.prernamittal.teleprompter.core.theme.PrimaryButton
 import com.prernamittal.teleprompter.core.theme.StudioCard
 import com.prernamittal.teleprompter.core.theme.StudioMessageDialog
@@ -108,11 +107,10 @@ fun RecordingScreen(
     scriptId: Long,
     onBack: () -> Unit,
     onFinished: (recordingId: Long, reason: StopReason) -> Unit,
-    onOpenPro: () -> Unit,
     onOpenLanguagePacks: () -> Unit
 ) {
     PermissionGate(onBack = onBack) {
-        RecordingContent(scriptId, onBack, onFinished, onOpenPro, onOpenLanguagePacks)
+        RecordingContent(scriptId, onBack, onFinished, onOpenLanguagePacks)
     }
 }
 
@@ -121,13 +119,11 @@ private fun RecordingContent(
     scriptId: Long,
     onBack: () -> Unit,
     onFinished: (Long, StopReason) -> Unit,
-    onOpenPro: () -> Unit,
     onOpenLanguagePacks: () -> Unit
 ) {
     val context = LocalContext.current
     val container = appContainer()
     val viewModel = screenViewModel(key = "recording-$scriptId") { RecordingViewModel(it, scriptId, context) }
-    val isPro by viewModel.isPro.collectAsState()
     val installedPacks by container.speechPacks.installed.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -151,9 +147,9 @@ private fun RecordingContent(
     }
 
     val rotation = rememberScreenRotation()
-    val outputSize = viewModel.outputSize(settings, isPro)
-    val shownResolution = viewModel.effectiveResolution(settings, isPro)
-    val shownFrameRate = viewModel.effectiveFrameRate(settings, isPro)
+    val outputSize = viewModel.outputSize(settings)
+    val shownResolution = viewModel.effectiveResolution(settings)
+    val shownFrameRate = viewModel.effectiveFrameRate(settings)
     LaunchedEffect(outputSize, rotation) {
         // While recording the screen is locked, so this cannot change the framing mid-take
         viewModel.recorder.setFrame(outputSize.width, outputSize.height, rotation)
@@ -288,7 +284,6 @@ private fun RecordingContent(
             TopRow(
                 phase = phase,
                 elapsedMs = viewModel.elapsedMs,
-                isPro = isPro,
                 title = "",
                 canSwitchCamera = !viewModel.isBusy,
                 onBack = onBackPressed,
@@ -352,7 +347,6 @@ private fun RecordingContent(
                         RecordingPanel(
                             tool = tool,
                             settings = settings,
-                            isPro = isPro,
                             abilities = viewModel.abilities,
                             wordCount = viewModel.words.size,
                             voiceState = viewModel.voiceState,
@@ -364,7 +358,6 @@ private fun RecordingContent(
                             onChange = viewModel::update,
                             onPickMode = pickMode,
                             onChangeLanguage = { pickLanguage = true },
-                            onOpenPro = onOpenPro
                         )
                     }
                 }
@@ -378,7 +371,6 @@ private fun RecordingContent(
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
         ) {
-            val showFreeNotice = phase == RecordingPhase.Idle && !isPro && !toolsOpen && !showHints
             if (landscape) {
                 Box(Modifier.fillMaxSize()) {
                     Box(
@@ -394,7 +386,6 @@ private fun RecordingContent(
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     ) {
                         if (showHints) ScriptHints(onDone = dismissHints)
-                        if (showFreeNotice) FreeNotice(onOpenPro = onOpenPro)
                         Spacer(Modifier.height(12.dp))
                         AnimatedVisibility(visible = toolsOpen) {
                             Box(
@@ -415,10 +406,6 @@ private fun RecordingContent(
                     if (showHints) {
                         ScriptHints(onDone = dismissHints)
                         Spacer(Modifier.height(12.dp))
-                    }
-                    if (showFreeNotice) {
-                        FreeNotice(onOpenPro = onOpenPro)
-                        Spacer(Modifier.height(10.dp))
                     }
                     recordControls()
                     Spacer(Modifier.height(if (toolsOpen) 14.dp else 28.dp))
@@ -469,7 +456,6 @@ private fun RecordingContent(
 private fun TopRow(
     phase: RecordingPhase,
     elapsedMs: Long,
-    isPro: Boolean,
     title: String,
     canSwitchCamera: Boolean,
     onBack: () -> Unit,
@@ -485,7 +471,7 @@ private fun TopRow(
         FloatingIconButton(AppIcons.ArrowLeft, "Back", onClick = onBack)
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (phase != RecordingPhase.Idle && phase !is RecordingPhase.Countdown) {
-                TimerPill(phase, elapsedMs, isPro)
+                TimerPill(phase, elapsedMs)
             } else if (title.isNotEmpty()) {
                 Text(
                     text = title,
@@ -506,11 +492,9 @@ private fun TopRow(
     }
 }
 
-/** Red dot and time while recording; the time left in the last seconds of a free recording. */
+/** Red dot and time while recording. */
 @Composable
-private fun TimerPill(phase: RecordingPhase, elapsedMs: Long, isPro: Boolean, modifier: Modifier = Modifier) {
-    val ending = RecordingLimits.isEnding(isPro, elapsedMs)
-    val left = RecordingLimits.remainingMs(isPro, elapsedMs)
+private fun TimerPill(phase: RecordingPhase, elapsedMs: Long, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -535,11 +519,10 @@ private fun TimerPill(phase: RecordingPhase, elapsedMs: Long, isPro: Boolean, mo
             text = when {
                 phase == RecordingPhase.Saving -> "Saving"
                 phase == RecordingPhase.Paused -> "Paused  ${formatClock(elapsedMs)}"
-                ending && left != null -> "${formatClock(left + 999)} left"
                 else -> formatClock(elapsedMs)
             },
             style = MaterialTheme.typography.labelLarge,
-            color = if (ending) PremiumGold else TextAndIconWhite
+            color = TextAndIconWhite
         )
     }
 }
@@ -611,38 +594,6 @@ private fun FloatingIconButton(icon: ImageVector, description: String, onClick: 
         ) {
             Icon(icon, contentDescription = null, tint = TextAndIconWhite, modifier = Modifier.size(20.dp))
         }
-    }
-}
-
-/** Shown before a free recording starts: the limit and the watermark, with the way to remove both. */
-@Composable
-private fun FreeNotice(onOpenPro: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(FloatingFill)
-            .clickable(role = Role.Button, onClickLabel = "See Pro", onClick = onOpenPro)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
-        Icon(AppIcons.Clock, contentDescription = null, tint = TextAndIconWhite, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = "Free: stops at ${formatClock(RecordingLimits.FREE_MAX_MS)}, small watermark",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextAndIconWhite,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = "Go Pro",
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = PremiumGold,
-            maxLines = 1,
-            softWrap = false
-        )
     }
 }
 
@@ -930,7 +881,7 @@ private fun BarText(text: String, onClick: (() -> Unit)?) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
-        color = if (onClick != null) PremiumGold else TextMuted,
+        color = if (onClick != null) Accent else TextMuted,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier

@@ -29,10 +29,4 @@ class MainActivity : ComponentActivity() {
         // Back in the app: the floating script would only cover it, and may show an older text
         FloatingPrompterService.stop(this)
     }
-
-    override fun onResume() {
-        super.onResume()
-        // A purchase made outside the app, or on another phone, shows up without opening the Pro screen
-        (application as TeleprompterApp).container.proStatus.refresh()
-    }
 }

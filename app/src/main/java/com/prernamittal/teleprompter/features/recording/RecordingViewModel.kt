@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.prernamittal.teleprompter.billing.RecordingLimits
 import com.prernamittal.teleprompter.core.common.AppContainer
 import com.prernamittal.teleprompter.core.navigation.Routes
 import com.prernamittal.teleprompter.core.navigation.StopReason
@@ -68,7 +67,6 @@ class RecordingViewModel(
     var settings by mutableStateOf<RecordingSettings?>(null)
         private set
     private var persistJob: Job? = null
-    val isPro: StateFlow<Boolean> = container.proStatus.isPro
 
     var scriptLoaded by mutableStateOf(false)
         private set
@@ -155,19 +153,15 @@ class RecordingViewModel(
 
     // ---------------------------------------------------------------- what will be recorded
 
-    /** The resolution recorded with: the chosen one, lowered when Pro or the camera does not allow it. */
-    fun effectiveResolution(chosen: RecordingSettings, pro: Boolean): FrameResolution {
-        val allowed = RecordingLimits.allowedResolution(pro, chosen.resolution)
-        return if (allowed == FrameResolution.UHD_4K && !abilities.supports4k) FrameResolution.FHD_1080 else allowed
-    }
+    /** The resolution recorded with: the chosen one, lowered when the camera cannot deliver it. */
+    fun effectiveResolution(chosen: RecordingSettings): FrameResolution =
+        if (chosen.resolution == FrameResolution.UHD_4K && !abilities.supports4k) FrameResolution.FHD_1080 else chosen.resolution
 
-    fun effectiveFrameRate(chosen: RecordingSettings, pro: Boolean): Int {
-        val allowed = RecordingLimits.allowedFrameRate(pro, chosen.frameRate)
-        return if (allowed > 30 && !abilities.supports60fps) 30 else allowed
-    }
+    fun effectiveFrameRate(chosen: RecordingSettings): Int =
+        if (chosen.frameRate > 30 && !abilities.supports60fps) 30 else chosen.frameRate
 
-    fun outputSize(chosen: RecordingSettings, pro: Boolean): FrameSize =
-        FrameMath.outputSize(effectiveResolution(chosen, pro), chosen.ratio)
+    fun outputSize(chosen: RecordingSettings): FrameSize =
+        FrameMath.outputSize(effectiveResolution(chosen), chosen.ratio)
 
     // ---------------------------------------------------------------- microphone and voice
 
@@ -281,14 +275,12 @@ class RecordingViewModel(
 
     private suspend fun startRecording() {
         val current = settings ?: return
-        val pro = isPro.value
-        val size = outputSize(current, pro)
+        val size = outputSize(current)
         val request = RecordingRequest(
             file = container.recordings.newFile(),
             width = size.width,
             height = size.height,
-            frameRate = effectiveFrameRate(current, pro),
-            watermark = if (RecordingLimits.hasWatermark(pro)) Watermark.create(appContext) else null
+            frameRate = effectiveFrameRate(current)
         )
         val error = withContext(Dispatchers.IO) { recorder.start(request) }
         if (error != null) {
@@ -304,10 +296,6 @@ class RecordingViewModel(
             while (isActive) {
                 delay(200)
                 elapsedMs = recorder.elapsedMs()
-                if (RecordingLimits.mustStop(isPro.value, elapsedMs)) {
-                    stop(StopReason.FREE_LIMIT)
-                    break
-                }
                 // Every five seconds: stop cleanly before the phone runs out of space
                 if (++checks % 25 == 0 && container.recordings.freeBytes() < RecordingLibrary.MIN_FREE_TO_CONTINUE) {
                     stop(StopReason.LOW_STORAGE)

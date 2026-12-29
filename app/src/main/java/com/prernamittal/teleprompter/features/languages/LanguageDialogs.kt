@@ -67,7 +67,7 @@ fun PackDownloadConfirmDialog(pack: SpeechPack, onConfirm: () -> Unit, onDismiss
         title = "Download ${pack.name}?",
         message = "${pack.sizeLabel}, downloaded once. After that, Follow my voice works for ${pack.name} without internet.",
         confirmLabel = "Download",
-        icon = AppIcons.Download,
+        icon = AppIcons.CloudDownload,
         onConfirm = onConfirm,
         onDismiss = onDismiss
     )

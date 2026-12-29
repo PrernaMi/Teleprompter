@@ -36,8 +36,7 @@ data class RecordingRow(
 data class HomeState(
     val loaded: Boolean = false,
     val scripts: List<ScriptRow> = emptyList(),
-    val recordings: List<RecordingRow> = emptyList(),
-    val isPro: Boolean = false
+    val recordings: List<RecordingRow> = emptyList()
 )
 
 class HomeViewModel(private val container: AppContainer) : ViewModel() {
@@ -70,8 +69,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }.flowOn(Dispatchers.Default)
 
     val state: StateFlow<HomeState> =
-        combine(scriptRows, recordingRows, container.proStatus.isPro) { scripts, recordings, pro ->
-            HomeState(loaded = true, scripts = scripts, recordings = recordings, isPro = pro)
+        combine(scriptRows, recordingRows) { scripts, recordings ->
+            HomeState(loaded = true, scripts = scripts, recordings = recordings)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     fun createScript(onCreated: (Long) -> Unit) {

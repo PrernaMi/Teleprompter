@@ -146,8 +146,6 @@ dependencies {
     // Streaming speech recognition (bundles its own libonnxruntime.so)
     implementation(libs.sherpa.onnx)
 
-    // Google Play Billing
-    implementation(libs.billing.ktx)
 
     // Unit Testing
     testImplementation(libs.junit)

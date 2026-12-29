@@ -14,7 +14,6 @@ import androidx.navigation.navArgument
 import com.prernamittal.teleprompter.features.editor.ScriptEditorScreen
 import com.prernamittal.teleprompter.features.home.HomeScreen
 import com.prernamittal.teleprompter.features.languages.LanguagePacksScreen
-import com.prernamittal.teleprompter.features.pro.ProScreen
 import com.prernamittal.teleprompter.features.recording.RecordingScreen
 import com.prernamittal.teleprompter.features.review.ReviewScreen
 import com.prernamittal.teleprompter.features.settings.PrivacyScreen
@@ -25,7 +24,6 @@ object Routes {
     const val HOME = "home"
     const val SETTINGS = "settings"
     const val LANGUAGE_PACKS = "language-packs"
-    const val PRO = "pro"
     const val PRIVACY = "privacy"
 
     /** No script: record without a prompt. */
@@ -40,7 +38,7 @@ object Routes {
 }
 
 /** Why a recording ended. Shown on the review screen when it was not the creator's own choice. */
-enum class StopReason { USER, FREE_LIMIT, WENT_TO_BACKGROUND, LOW_STORAGE, CAMERA_ERROR }
+enum class StopReason { USER, WENT_TO_BACKGROUND, LOW_STORAGE, CAMERA_ERROR }
 
 @Composable
 fun AppNavHost(navController: NavHostController) {
@@ -58,7 +56,6 @@ fun AppNavHost(navController: NavHostController) {
                 onRecordWithoutScript = { navController.navigate(Routes.recording(Routes.NO_SCRIPT)) },
                 onOpenRecording = { navController.navigate(Routes.review(it)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenPro = { navController.navigate(Routes.PRO) }
             )
         }
 
@@ -90,7 +87,6 @@ fun AppNavHost(navController: NavHostController) {
                         popUpTo("record/{scriptId}") { inclusive = true }
                     }
                 },
-                onOpenPro = { navController.navigate(Routes.PRO) },
                 onOpenLanguagePacks = { navController.navigate(Routes.LANGUAGE_PACKS) }
             )
         }
@@ -115,7 +111,6 @@ fun AppNavHost(navController: NavHostController) {
                         popUpTo("review/{recordingId}?reason={reason}&fresh={fresh}") { inclusive = true }
                     }
                 },
-                onOpenPro = { navController.navigate(Routes.PRO) }
             )
         }
 
@@ -127,17 +122,12 @@ fun AppNavHost(navController: NavHostController) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenLanguagePacks = { navController.navigate(Routes.LANGUAGE_PACKS) },
-                onOpenPro = { navController.navigate(Routes.PRO) },
                 onOpenPrivacy = { navController.navigate(Routes.PRIVACY) }
             )
         }
 
         composable(Routes.PRIVACY) {
             PrivacyScreen(onBack = { navController.popBackStack() })
-        }
-
-        composable(Routes.PRO) {
-            ProScreen(onBack = { navController.popBackStack() })
         }
     }
 }

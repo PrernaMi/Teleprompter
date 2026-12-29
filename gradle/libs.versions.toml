@@ -16,7 +16,6 @@ room = "2.6.1"
 datastore = "1.1.2"
 okhttp = "4.12.0"
 camerax = "1.7.0"
-billing = "8.3.0"
 sherpaOnnx = "v1.13.8"
 
 [libraries]
@@ -70,8 +69,6 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 # Streaming speech recognition
 sherpa-onnx = { group = "com.github.k2-fsa.sherpa-onnx", name = "sherpa-onnx", version.ref = "sherpaOnnx" }
 
-# Google Play Billing
-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

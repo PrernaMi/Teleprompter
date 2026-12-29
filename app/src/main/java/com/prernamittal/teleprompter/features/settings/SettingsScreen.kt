@@ -1,6 +1,5 @@
 package com.prernamittal.teleprompter.features.settings
 
-import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +42,6 @@ import com.prernamittal.teleprompter.core.common.appContainer
 import com.prernamittal.teleprompter.core.theme.AppIcons
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
 import com.prernamittal.teleprompter.core.theme.OutlineSubtle
-import com.prernamittal.teleprompter.core.theme.PremiumGold
 import com.prernamittal.teleprompter.core.theme.RowText
 import com.prernamittal.teleprompter.core.theme.ScreenPadding
 import com.prernamittal.teleprompter.core.theme.SectionLabel
@@ -57,7 +55,6 @@ import com.prernamittal.teleprompter.core.theme.TextAndIconWhite
 import com.prernamittal.teleprompter.core.theme.TextMuted
 import com.prernamittal.teleprompter.data.RecordingLibrary
 import com.prernamittal.teleprompter.data.RecordingSettings
-import com.prernamittal.teleprompter.features.pro.restoreMessage
 import com.prernamittal.teleprompter.script.ScriptText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -68,13 +65,10 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenLanguagePacks: () -> Unit,
-    onOpenPro: () -> Unit,
     onOpenPrivacy: () -> Unit
 ) {
     val container = appContainer()
     val scope = rememberCoroutineScope()
-    val isPro by container.proStatus.isPro.collectAsState()
-    val debugPro by container.settings.debugPro.collectAsState(initial = false)
 
     // Shown from memory so sliders move at once; written to storage a moment after the last change
     var settings by remember { mutableStateOf<RecordingSettings?>(null) }
@@ -90,18 +84,6 @@ fun SettingsScreen(
                 countdownSeconds = latest.countdownSeconds
             )
         }
-    }
-
-    var message by remember { mutableStateOf<String?>(null) }
-    var restoring by remember { mutableStateOf(false) }
-    message?.let {
-        StudioMessageDialog(
-            title = "Restore purchase",
-            message = it,
-            icon = AppIcons.Crown,
-            accent = PremiumGold,
-            onDismiss = { message = null }
-        )
     }
 
     Column(
@@ -185,58 +167,6 @@ fun SettingsScreen(
                         title = "Save location",
                         subtitle = "Movies/${RecordingLibrary.GALLERY_FOLDER} in your gallery. A recording stays inside the app until you press Save to gallery."
                     )
-                }
-            }
-
-            if (!EVERYTHING_FREE) {
-                SectionLabel("Pro")
-                StudioCard(modifier = Modifier.fillMaxWidth()) {
-                    Column {
-                        LinkRow(
-                            icon = AppIcons.Crown,
-                            title = "Teleprompter Pro",
-                            subtitle = if (isPro) "Active on this phone" else "No time limit, no watermark, 4K and 60 fps",
-                            trailing = AppIcons.ChevronRight,
-                            onClick = onOpenPro,
-                            iconTint = PremiumGold
-                        )
-                        Divider()
-                        LinkRow(
-                            icon = AppIcons.RefreshCw,
-                            title = "Restore purchase",
-                            subtitle = if (restoring) "Checking with Google Play" else "Bought Pro before? Get it back",
-                            trailing = null,
-                            onClick = {
-                                if (!restoring) {
-                                    restoring = true
-                                    scope.launch {
-                                        message = restoreMessage(container.proStatus.restore())
-                                        restoring = false
-                                    }
-                                }
-                            }
-                        )
-                        if (BuildConfig.DEBUG) {
-                            Divider()
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RowText(
-                                    title = "Pro for testing",
-                                    subtitle = "Debug builds only. Turns Pro on without a purchase.",
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                StudioSwitch(
-                                    checked = debugPro,
-                                    onCheckedChange = { on -> scope.launch { container.settings.setDebugPro(on) } }
-                                )
-                            }
-                        }
-                    }
                 }
             }
 

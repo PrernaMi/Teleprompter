@@ -1,7 +1,6 @@
 package com.prernamittal.teleprompter.features.home
 
 import com.prernamittal.teleprompter.features.floating.rememberFloatingLauncher
-import com.prernamittal.teleprompter.billing.EVERYTHING_FREE
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +57,6 @@ import com.prernamittal.teleprompter.core.theme.DangerRed
 import com.prernamittal.teleprompter.core.theme.DangerSoft
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
 import com.prernamittal.teleprompter.core.theme.OutlineSubtle
-import com.prernamittal.teleprompter.core.theme.PremiumGold
 import com.prernamittal.teleprompter.core.theme.PrimaryButton
 import com.prernamittal.teleprompter.core.theme.PrimaryButtonColor
 import com.prernamittal.teleprompter.core.theme.ScreenPadding
@@ -90,7 +88,6 @@ fun HomeScreen(
     onRecordWithoutScript: () -> Unit,
     onOpenRecording: (Long) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenPro: () -> Unit
 ) {
     val viewModel = screenViewModel { HomeViewModel(it) }
     val float = rememberFloatingLauncher()
@@ -176,14 +173,6 @@ fun HomeScreen(
                             text = "Read your script while you record",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextMuted
-                        )
-                    }
-                    if (!EVERYTHING_FREE) {
-                        StudioIconButton(
-                            icon = AppIcons.Crown,
-                            description = if (state.isPro) "Pro is active" else "Get Pro",
-                            onClick = onOpenPro,
-                            tint = PremiumGold
                         )
                     }
                     StudioIconButton(icon = AppIcons.Settings, description = "Settings", onClick = onOpenSettings)

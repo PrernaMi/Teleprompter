@@ -54,9 +54,8 @@ val TextFaint = Color(0xFF8B8C8E)
 // Record button, recording dot and errors
 val DangerRed = BrandPrimaryLight
 
-// Status colours: something finished well, and a warning
+// Status colour: something finished well
 val SuccessGreen = Color(0xFF34C77B)
-val PremiumGold = Color(0xFFE9B84A)
 
 // Older names, still used by many screens
 val VnBackground = GlobalBackground
@@ -68,7 +67,6 @@ val VnPrimaryViolet = PrimaryButtonColor
 val VnPrimaryVioletLight = PrimaryButtonColor
 val VnCyanAccent = PrimaryButtonColor
 val VnSakuraPink = PrimaryButtonColor
-val VnGold = PremiumGold
 
 val VnTextPrimary = TextAndIconWhite
 val VnTextSecondary = TextMuted

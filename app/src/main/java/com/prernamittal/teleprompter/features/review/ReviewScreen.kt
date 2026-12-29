@@ -59,13 +59,11 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.prernamittal.teleprompter.billing.RecordingLimits
 import com.prernamittal.teleprompter.core.common.appContainer
 import com.prernamittal.teleprompter.core.navigation.StopReason
 import com.prernamittal.teleprompter.core.theme.AppIcons
 import com.prernamittal.teleprompter.core.theme.DangerButton
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
-import com.prernamittal.teleprompter.core.theme.PremiumGold
 import com.prernamittal.teleprompter.core.theme.PrimaryButton
 import com.prernamittal.teleprompter.core.theme.PrimaryButtonColor
 import com.prernamittal.teleprompter.core.theme.ScreenPadding
@@ -96,7 +94,6 @@ fun ReviewScreen(
     fresh: Boolean,
     onBack: () -> Unit,
     onRetake: (scriptId: Long?) -> Unit,
-    onOpenPro: () -> Unit
 ) {
     val container = appContainer()
     val library = container.recordings
@@ -243,7 +240,7 @@ fun ReviewScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (fresh && stopReason != StopReason.USER) {
-                    StopNotice(stopReason, onOpenPro)
+                    StopNotice(stopReason)
                     Spacer(Modifier.height(12.dp))
                 }
 
@@ -338,10 +335,8 @@ fun ReviewScreen(
 
 /** Tells why the recording ended when the creator did not stop it. */
 @Composable
-private fun StopNotice(reason: StopReason, onOpenPro: () -> Unit) {
+private fun StopNotice(reason: StopReason) {
     val text = when (reason) {
-        StopReason.FREE_LIMIT ->
-            "The recording stopped at ${formatClock(RecordingLimits.FREE_MAX_MS)}, the limit of the free version. Everything up to there is in this video."
         StopReason.WENT_TO_BACKGROUND ->
             "The recording stopped because the app was no longer on screen. Everything up to there is in this video."
         StopReason.LOW_STORAGE ->
@@ -354,17 +349,11 @@ private fun StopNotice(reason: StopReason, onOpenPro: () -> Unit) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
             Icon(
                 AppIcons.Info, contentDescription = null,
-                tint = if (reason == StopReason.FREE_LIMIT) PremiumGold else TextMuted,
+                tint = TextMuted,
                 modifier = Modifier.padding(top = 1.dp).size(18.dp)
             )
             Spacer(Modifier.width(12.dp))
-            Column {
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = TextAndIconWhite)
-                if (reason == StopReason.FREE_LIMIT) {
-                    Spacer(Modifier.height(10.dp))
-                    SecondaryButton("Record longer with Pro", icon = AppIcons.Crown, onClick = onOpenPro)
-                }
-            }
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = TextAndIconWhite)
         }
     }
 }
