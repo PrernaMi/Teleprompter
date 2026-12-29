@@ -45,7 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.prernamittal.teleprompter.billing.RecordingLimits
 import com.prernamittal.teleprompter.core.theme.AppIcons
-import com.prernamittal.teleprompter.core.theme.ButtonFill
+import com.prernamittal.teleprompter.core.theme.Accent
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
 import com.prernamittal.teleprompter.core.theme.PremiumGold
 import com.prernamittal.teleprompter.core.theme.StudioChip
@@ -455,7 +455,7 @@ private fun ColourSwatch(option: ScriptColor, selected: Boolean, onClick: () -> 
         Box(
             modifier = Modifier
                 .size(if (selected) 34.dp else 26.dp)
-                .border(if (selected) 2.dp else 0.dp, if (selected) ButtonFill else Color.Transparent, CircleShape)
+                .border(if (selected) 2.dp else 0.dp, if (selected) Accent else Color.Transparent, CircleShape)
                 .padding(if (selected) 4.dp else 0.dp)
                 .clip(CircleShape)
                 .background(Color(option.argb))

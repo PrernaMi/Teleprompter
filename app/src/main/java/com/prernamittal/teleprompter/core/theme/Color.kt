@@ -1,43 +1,60 @@
 package com.prernamittal.teleprompter.core.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // The app's colours. Every screen reads these names, so a change here restyles the whole app.
 
-// Page background behind every screen
-val GlobalBackground = Color(0xFF26282B)
+// Brand colours. Everything below is built from these five.
+val BrandPrimary = Color(0xFFC4452A)
+val BrandPrimaryLight = Color(0xFFDE5A3E)
+val BrandPrimaryDark = Color(0xFF9E3320)
+val BrandSecondary = Color(0xFF444545)
+val BrandSecondaryLight = Color(0xFF58595B)
+
+// Fill of every main action button, and of every quieter button
+val PrimaryGradient = Brush.horizontalGradient(listOf(BrandPrimary, BrandPrimaryLight))
+val SecondaryGradient = Brush.horizontalGradient(listOf(BrandSecondary, BrandSecondaryLight))
+
+// Page background behind every screen: a darker shade of the secondary grey
+val GlobalBackground = Color(0xFF2B2C2C)
 
 // Cards, sheets and dialogs
-val SurfaceCardBackground = Color(0xFF2E3033)
+val SurfaceCardBackground = Color(0xFF363737)
 
 // Chips, input fields and other controls that sit on a card
-val SurfaceRaised = Color(0xFF383A3E)
+val SurfaceRaised = BrandSecondary
 
 // Thin line around cards and controls
-val OutlineSubtle = Color(0xFF3E3F43)
+val OutlineSubtle = BrandSecondaryLight
 
-// Main action colour: primary buttons, sliders, switches, selected items
-val PrimaryButtonColor = Color(0xFF2F80ED)
+// Sliders, switches and progress
+val PrimaryButtonColor = BrandPrimary
 
-// A calm red for delete actions inside dialogs and menus, where the full red shouts.
-val DangerSoft = Color(0xFFE58A8A)
+// Text and icons drawn on a primary button
+val OnButtonFill = Color(0xFFFFFFFF)
 
-// Fill and content colour of every main action button.
-val ButtonFill = Color(0xFF9FBBD6)
-val OnButtonFill = Color(0xFF111418)
+// Coloured text, icons and thin markers on the dark background, where the darker primary is hard to read
+val Accent = BrandPrimaryLight
 
-// Fill and line of a selected chip
-val PrimarySelectedFill = Color(0xFF39485B)
-val PrimarySelectedOutline = Color(0xFF5375A1)
+// Delete actions inside dialogs and menus
+val DangerSoft = BrandPrimaryLight
+
+// A selected chip or tab keeps the normal fill and only gains a primary-coloured line
+val PrimarySelectedFill = SurfaceRaised
+val PrimarySelectedOutline = BrandPrimaryLight
 
 // Main text and icons
 val TextAndIconWhite = Color(0xFFFFFFFF)
 
 // Supporting text (subtitles, hints) and the least important text (captions, disabled)
-val TextMuted = Color(0xFFA6A9AF)
-val TextFaint = Color(0xFF7C7F86)
+val TextMuted = Color(0xFFB5B6B7)
+val TextFaint = Color(0xFF8B8C8E)
 
-val DangerRed = Color(0xFFFF5A5F)
+// Record button, recording dot and errors
+val DangerRed = BrandPrimaryLight
+
+// Status colours: something finished well, and a warning
 val SuccessGreen = Color(0xFF34C77B)
 val PremiumGold = Color(0xFFE9B84A)
 

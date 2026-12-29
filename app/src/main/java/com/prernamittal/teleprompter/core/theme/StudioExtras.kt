@@ -92,15 +92,18 @@ fun CompactActionButton(
             onClick = onClick,
             enabled = enabled,
             colors = ButtonDefaults.buttonColors(
-                containerColor = ButtonFill,
+                containerColor = Color.Transparent,
                 contentColor = OnButtonFill,
-                disabledContainerColor = SurfaceRaised,
+                disabledContainerColor = Color.Transparent,
                 disabledContentColor = TextFaint
             ),
             shape = RoundedCornerShape(6.dp),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-            modifier = Modifier.height(34.dp)
+            modifier = Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .then(if (enabled) Modifier.background(PrimaryGradient) else Modifier.background(SurfaceRaised))
         ) {
             Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
         }
@@ -157,16 +160,16 @@ fun StudioMenuDivider() {
     HorizontalDivider(color = OutlineSubtle, modifier = Modifier.padding(horizontal = 12.dp))
 }
 
-/** Colours for text fields: page-coloured inside, a soft blue line when focused. */
+/** Colours for text fields: page-coloured inside, a primary-coloured line when focused. */
 @Composable
 fun studioTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
     focusedTextColor = TextAndIconWhite,
     unfocusedTextColor = TextAndIconWhite,
     focusedContainerColor = GlobalBackground,
     unfocusedContainerColor = GlobalBackground,
-    focusedBorderColor = ButtonFill,
+    focusedBorderColor = Accent,
     unfocusedBorderColor = OutlineSubtle,
-    cursorColor = ButtonFill,
+    cursorColor = Accent,
     focusedPlaceholderColor = TextFaint,
     unfocusedPlaceholderColor = TextFaint
 )
@@ -213,7 +216,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 
 /** A small rounded square with an icon in it, used at the top of dialogs and in list rows. */
 @Composable
-fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, accent: Color = ButtonFill) {
+fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, accent: Color = Accent) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -233,7 +236,7 @@ fun StudioMessageDialog(
     icon: ImageVector,
     onDismiss: () -> Unit,
     buttonLabel: String = "OK",
-    accent: Color = ButtonFill
+    accent: Color = Accent
 ) {
     StudioDialog(onDismiss = onDismiss) {
         IconBadge(icon, accent = accent)

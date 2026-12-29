@@ -51,7 +51,7 @@ fun StudioSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     activeColor: Color = PrimaryButtonColor,
-    inactiveColor: Color = Color(0xFF4A4C51),
+    inactiveColor: Color = OutlineSubtle,
     thumbColor: Color = Color.White,
     trackHeight: Dp = 4.dp,
     thumbSize: Dp = 16.dp,
@@ -172,7 +172,7 @@ fun StudioCard(
     )
 }
 
-/** Small choice button. The selected one gets a blue tint and outline; a disabled one is greyed out. */
+/** Small choice button. The selected one gets a primary tint and outline; a disabled one is greyed out. */
 @Composable
 fun StudioChip(
     text: String,
@@ -221,11 +221,14 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .then(if (enabled) Modifier.background(PrimaryGradient) else Modifier.background(SurfaceRaised)),
         shape = RoundedCornerShape(6.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = ButtonFill, contentColor = OnButtonFill,
-            disabledContainerColor = SurfaceRaised,
+            containerColor = Color.Transparent, contentColor = OnButtonFill,
+            disabledContainerColor = Color.Transparent,
             disabledContentColor = TextFaint
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
@@ -248,9 +251,12 @@ fun SecondaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(SecondaryGradient),
         shape = RoundedCornerShape(6.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = SurfaceRaised, contentColor = TextAndIconWhite),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = TextAndIconWhite),
         border = BorderStroke(1.dp, OutlineSubtle),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
     ) {

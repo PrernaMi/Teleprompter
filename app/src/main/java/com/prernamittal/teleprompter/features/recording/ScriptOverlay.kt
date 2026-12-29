@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prernamittal.teleprompter.core.theme.AppFontFamily
-import com.prernamittal.teleprompter.core.theme.ButtonFill
+import com.prernamittal.teleprompter.core.theme.Accent
 import com.prernamittal.teleprompter.core.theme.TextMuted
 import com.prernamittal.teleprompter.data.RecordingSettings
 import com.prernamittal.teleprompter.script.ScriptWord
@@ -139,9 +139,9 @@ fun ScriptOverlay(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val lineY = size.height * READING_LINE
             val arrow = 7.dp.toPx()
-            val marker = ButtonFill.copy(alpha = 0.9f)
+            val marker = Accent.copy(alpha = 0.9f)
             drawLine(
-                color = ButtonFill.copy(alpha = 0.28f),
+                color = Accent.copy(alpha = 0.28f),
                 start = Offset(arrow, lineY),
                 end = Offset(size.width - arrow, lineY),
                 strokeWidth = 1.dp.toPx()

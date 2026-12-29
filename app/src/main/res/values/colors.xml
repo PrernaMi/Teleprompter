@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Same values as core/theme/Color.kt. Used before Compose draws its first frame. -->
-    <color name="global_background">#26282b</color>
-    <color name="button_fill">#9fbbd6</color>
-    <color name="on_button_fill">#111418</color>
+    <color name="global_background">#2b2c2c</color>
+    <!-- Middle of the launcher icon picture's own orange -->
+    <color name="icon_background">#d8431f</color>
 </resources>

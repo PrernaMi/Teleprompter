@@ -741,7 +741,7 @@ private fun ToolsButton(open: Boolean, onClick: () -> Unit) {
         Icon(
             AppIcons.SlidersHorizontal,
             contentDescription = null,
-            tint = if (open) Color(0xFF111418) else TextAndIconWhite,
+            tint = if (open) GlobalBackground else TextAndIconWhite,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -910,7 +910,7 @@ private data class BoxPlace(
 )
 
 /** Fill of the bar under the script: solid enough to read on any picture. */
-internal val BarFill = Color(0xE61B1D20)
+internal val BarFill = Color(0xE62B2C2C)
 
 @Composable
 internal fun BarButton(icon: ImageVector, description: String, onClick: () -> Unit) {

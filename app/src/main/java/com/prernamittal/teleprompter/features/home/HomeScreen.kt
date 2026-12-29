@@ -52,7 +52,7 @@ import com.prernamittal.teleprompter.R
 import com.prernamittal.teleprompter.core.common.appContainer
 import com.prernamittal.teleprompter.core.common.screenViewModel
 import com.prernamittal.teleprompter.core.theme.AppIcons
-import com.prernamittal.teleprompter.core.theme.ButtonFill
+import com.prernamittal.teleprompter.core.theme.Accent
 import com.prernamittal.teleprompter.core.theme.DangerRed
 import com.prernamittal.teleprompter.core.theme.DangerSoft
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
@@ -281,7 +281,7 @@ private fun NewScriptCard(onNewScript: () -> Unit, onRecordWithoutScript: () -> 
                     Text(
                         text = "say it right",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = PrimaryButtonColor
+                        color = Accent
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -311,7 +311,7 @@ private fun NewScriptCard(onNewScript: () -> Unit, onRecordWithoutScript: () -> 
     }
 }
 
-/** Small drawing of a phone: lens on top, script lines under it, the line being read in blue, a record dot. */
+/** Small drawing of a phone: lens on top, script lines under it, the line being read in the primary colour, a record dot. */
 @Composable
 private fun PrompterPicture(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {

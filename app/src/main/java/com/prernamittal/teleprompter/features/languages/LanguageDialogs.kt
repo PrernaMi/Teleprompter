@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.prernamittal.teleprompter.core.common.appContainer
 import com.prernamittal.teleprompter.core.theme.AppIcons
-import com.prernamittal.teleprompter.core.theme.ButtonFill
+import com.prernamittal.teleprompter.core.theme.Accent
 import com.prernamittal.teleprompter.core.theme.DangerSoft
 import com.prernamittal.teleprompter.core.theme.GlobalBackground
 import com.prernamittal.teleprompter.core.theme.IconBadge
@@ -94,7 +94,7 @@ fun PackDownloadDialog(onCompleted: (SpeechPack) -> Unit = {}) {
         val accent = when (state) {
             is PackDownload.Completed -> SuccessGreen
             is PackDownload.Failed -> DangerSoft
-            else -> ButtonFill
+            else -> Accent
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(
@@ -138,7 +138,7 @@ fun PackDownloadDialog(onCompleted: (SpeechPack) -> Unit = {}) {
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = ButtonFill,
+                    color = Accent,
                     trackColor = SurfaceRaised
                 )
             }
@@ -146,7 +146,7 @@ fun PackDownloadDialog(onCompleted: (SpeechPack) -> Unit = {}) {
             is PackDownload.Downloading -> {
                 val shown by animateFloatAsState(state.progress, tween(150), label = "DownloadProgress")
                 Spacer(modifier = Modifier.height(14.dp))
-                PercentProgressBar(progress = shown, activeColor = ButtonFill)
+                PercentProgressBar(progress = shown, activeColor = Accent)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -287,7 +287,7 @@ fun LanguageSheet(selectedCode: String?, onPicked: (SpeechPack) -> Unit, onDismi
                             }
                             when {
                                 pack.code == selectedCode && ready ->
-                                    Icon(AppIcons.Check, contentDescription = "Selected", tint = ButtonFill, modifier = Modifier.size(20.dp))
+                                    Icon(AppIcons.Check, contentDescription = "Selected", tint = Accent, modifier = Modifier.size(20.dp))
                                 !ready ->
                                     Icon(AppIcons.Download, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
                             }
