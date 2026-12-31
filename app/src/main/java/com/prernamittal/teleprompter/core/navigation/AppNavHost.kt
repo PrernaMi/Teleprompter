@@ -56,6 +56,8 @@ fun AppNavHost(navController: NavHostController) {
                 onRecordWithoutScript = { navController.navigate(Routes.recording(Routes.NO_SCRIPT)) },
                 onOpenRecording = { navController.navigate(Routes.review(it)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenLanguagePacks = { navController.navigate(Routes.LANGUAGE_PACKS) },
+                onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
             )
         }
 

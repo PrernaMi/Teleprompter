@@ -1,6 +1,7 @@
 package com.prernamittal.teleprompter.features.home
 
 import com.prernamittal.teleprompter.features.floating.rememberFloatingLauncher
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,15 +21,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +83,10 @@ import com.prernamittal.teleprompter.core.theme.studioTextFieldColors
 import com.prernamittal.teleprompter.core.ui.VideoThumbnail
 import com.prernamittal.teleprompter.core.ui.formatAgo
 import com.prernamittal.teleprompter.core.ui.formatClock
+import com.prernamittal.teleprompter.core.ui.openStorePage
+import com.prernamittal.teleprompter.core.ui.shareApp
 import com.prernamittal.teleprompter.core.ui.shareVideo
+import kotlinx.coroutines.launch
 import com.prernamittal.teleprompter.script.ScriptText
 
 private enum class HomeTab { SCRIPTS, RECORDINGS }
@@ -88,6 +97,8 @@ fun HomeScreen(
     onRecordWithoutScript: () -> Unit,
     onOpenRecording: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLanguagePacks: () -> Unit,
+    onOpenPrivacy: () -> Unit,
 ) {
     val viewModel = screenViewModel { HomeViewModel(it) }
     val float = rememberFloatingLauncher()
@@ -147,6 +158,40 @@ fun HomeScreen(
 
     val newScript = { viewModel.createScript(onOpenScript) }
 
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    // Leaving Home: shut at once, so the drawer is not half open when the creator comes back
+    val leaveFor: (() -> Unit) -> Unit = { action ->
+        scope.launch { drawerState.snapTo(DrawerValue.Closed) }
+        action()
+    }
+    // Staying on Home: slide shut
+    val stayFor: (() -> Unit) -> Unit = { action ->
+        action()
+        scope.launch { drawerState.close() }
+    }
+    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        scrimColor = Color.Black.copy(alpha = 0.6f),
+        drawerContent = {
+            HomeDrawer(
+                scriptCount = state.scripts.size,
+                recordingCount = state.recordings.size,
+                showingRecordings = tab == HomeTab.RECORDINGS,
+                onNewScript = { leaveFor(newScript) },
+                onRecordWithoutScript = { leaveFor(onRecordWithoutScript) },
+                onShowScripts = { stayFor { tab = HomeTab.SCRIPTS } },
+                onShowRecordings = { stayFor { tab = HomeTab.RECORDINGS } },
+                onOpenLanguagePacks = { leaveFor(onOpenLanguagePacks) },
+                onOpenSettings = { leaveFor(onOpenSettings) },
+                onShareApp = { stayFor { shareApp(context) } },
+                onRateApp = { stayFor { openStorePage(context) } },
+                onOpenPrivacy = { leaveFor(onOpenPrivacy) }
+            )
+        }
+    ) {
     Scaffold(containerColor = GlobalBackground) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -158,11 +203,15 @@ fun HomeScreen(
         ) {
             item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    StudioIconButton(
+                        icon = AppIcons.Menu,
+                        description = "Open menu",
+                        onClick = { scope.launch { drawerState.open() } }
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.app_name),
@@ -195,7 +244,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f)
                     )
                     StudioChip(
-                        text = "Recordings" + countSuffix(state.recordings.size),
+                        text = "My recordings" + countSuffix(state.recordings.size),
                         selected = tab == HomeTab.RECORDINGS,
                         onClick = { tab = HomeTab.RECORDINGS },
                         modifier = Modifier.weight(1f)
@@ -251,6 +300,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 
